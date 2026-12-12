@@ -1,0 +1,58 @@
+name: inventory-ci
+on:
+  push:
+    branches: [main]
+    paths: ["inventory/**", "k8s/**", ".github/**"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r inventory/requirements.txt pytest
+      - run: pytest inventory -q
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.m.outputs.tag }}
+      owner: ${{ steps.m.outputs.owner }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: |
+          echo "tag=sha-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> $GITHUB_OUTPUT
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: inventory
+          push: true
+          build-args: GIT_SHA=${{ github.sha }}
+          tags: ghcr.io/${{ steps.m.outputs.owner }}/inventory:${{ steps.m.outputs.tag }}
+
+  deploy-test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+      - name: Deploy and smoke test
+        run: |
+          sed -i "s|IMAGE_V2|ghcr.io/${{ needs.build.outputs.owner }}/inventory:${{ needs.build.outputs.tag }}|" k8s/inventory-v2.yaml
+          kubectl apply -f k8s/namespace.yaml -f k8s/inventory-svc.yaml -f k8s/inventory-v2.yaml
+          kubectl -n shop rollout status deploy/inventory-v2 --timeout=180s
+          kubectl -n shop run curl --rm -i --restart=Never --image=curlimages/curl -- curl -s http://inventory/version
