@@ -1,0 +1,20 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: inventory
+  namespace: shop
+spec:
+  hosts:
+  - inventory
+  http:
+  - retries:
+      attempts: 0
+    route:
+    - destination:
+        host: inventory
+        subset: v1
+      weight: 70
+    - destination:
+        host: inventory
+        subset: v2
+      weight: 30

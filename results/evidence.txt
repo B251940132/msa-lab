@@ -1,0 +1,20 @@
+﻿=== git log ===
+0113b33 docs: decision criteria before measurement
+c95fa0c fix(inventory): fix return indentation, warehouse only in v2
+5ae8d9d feat(inventory): v2 adds warehouse field
+69c5e60 feat: inventory v1 and order service
+
+=== deployed images ===
+NAME           IMAGE
+inventory-v1   ghcr.io/b251940132/inventory:sha-69c5e60
+inventory-v2   ghcr.io/b251940132/inventory:sha-c95fa0c
+order          order:v1
+
+=== pods ===
+NAME                            READY   STATUS    RESTARTS   AGE
+inventory-v1-6457d4b97c-pp25k   2/2     Running   0          33m
+inventory-v2-57c949f9dc-dsj7x   2/2     Running   0          84s
+order-8494d698f9-pzsdl          2/2     Running   0          33m
+
+=== istio traffic weights (v1 v2) ===
+100 0
