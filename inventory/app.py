@@ -15,7 +15,7 @@ def stock(sku):
         time.sleep(DELAY_MS / 1000)
     if sku not in STOCK:
         return jsonify(error="SKU_NOT_FOUND", version=VERSION), 404
-    return jsonify(sku=sku, quantity=STOCK[sku], version=VERSION)
+        return jsonify(sku=sku, quantity=STOCK[sku], version=VERSION, warehouse="UB-1")
 
 @app.get("/healthz")
 def healthz():
